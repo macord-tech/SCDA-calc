@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SCDA Calc</title>
+<title>SCDA Calculator</title>
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,22 +14,22 @@
   /* Layout: a conditions panel beside an editable altitude table; one column on phones.
      Look: neutral grey instrument panel with a faint blue cast and one muted steel accent. Figures in mono. */
   :root {
-    --paper: #D9DBDE;
-    --surface: #F7F8F9;
-    --field: #ECEEF0;
-    --ink: #14100D;
-    --muted: #585D63;
-    --rule: #BFC3C8;
-    --accent: #B5351C;
-    --accent-bg: #E3E5E8;
+    --paper: #D5DCE4;
+    --surface: #F4F7FA;
+    --field: #E6ECF2;
+    --ink: #0F141A;
+    --muted: #546170;
+    --rule: #B5C0CC;
+    --accent: #1F5FA8;
+    --accent-bg: #DCE7F3;
     --accent-ink: #FFFFFF;
     --warn: #B3261A;
     --warn-bg: #ECE9E8;
     --crit: #B3261A;
     --label: #D2601A;
-    --terrain: #D3D6DA;
-    --terrain-line: #8A9097;
-    --block: #C6C6C6;
+    --terrain: #CBD5E0;
+    --terrain-line: #7F8D9C;
+    --block: #BFC8D2;
     --f-display: 'Barlow Condensed', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
     --f-body: 'Barlow', -apple-system, 'Helvetica Neue', Arial, sans-serif;
     --f-data: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
@@ -314,6 +314,77 @@
   img { max-width: 100%; }
   [hidden] { display: none !important; }
 
+  .diagram .t-lab.cold { fill: #1F5FA8; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .diagram .t-lab.cold { fill: #6FB4FF; } }
+  :root[data-theme="dark"] .diagram .t-lab.cold { fill: #6FB4FF; }
+  /* cold-blue */
+  .final { color: #1F5FA8; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .final { color: #6FB4FF; } }
+  :root[data-theme="dark"] .final { color: #6FB4FF; }
+  .snow { color: #1F5FA8; font-size: .8em; }
+  .diagram .snow { fill: #1F5FA8; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .snow, :root:not([data-theme="light"]) .diagram .snow { color: #6FB4FF; fill: #6FB4FF; } }
+  :root[data-theme="dark"] .snow, :root[data-theme="dark"] .diagram .snow { color: #6FB4FF; fill: #6FB4FF; }
+  /* dynamic look */
+  h1 { background: linear-gradient(100deg, var(--ink) 40%, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  header { padding-bottom: 12px; border-bottom: 3px solid var(--accent); }
+  .panel { border-top: 4px solid var(--accent); box-shadow: 0 6px 18px rgba(15, 20, 26, .10); animation: rise .5s ease both; }
+  .wrap .grid > .panel:nth-child(2) { animation-delay: .08s; }
+  .wrap .grid > .panel:nth-child(3) { animation-delay: .16s; }
+  h2 { display: flex; align-items: center; gap: 10px; }
+  h2::before { content: ""; width: 6px; height: 1em; border-radius: 3px; background: var(--accent); }
+  .h-rate::before { background: var(--label); }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes pop { 0% { transform: scale(1); } 35% { transform: scale(1.12); color: var(--accent); } 100% { transform: scale(1); } }
+  .pop { display: inline-block; transform-origin: left center; animation: pop .45s ease; }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  .diagram.anim svg .path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .9s ease forwards; }
+  .diagram.anim .pt, .diagram.anim .t-lab, .diagram.anim .t-cross { animation: fade .5s .6s both; }
+  .readout.four > div { background: var(--surface); border: 1px solid var(--rule); border-left: 4px solid var(--accent); border-radius: 6px; padding: 8px 12px; transition: transform .15s ease, box-shadow .15s ease; }
+  .readout.four > div:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(15, 20, 26, .14); }
+  .readout.four > div:first-child { border-left-color: var(--label); }
+  .readout.four > div:first-child dd { color: var(--label); font-size: 30px; }
+  .readout.four .to::after { display: none; }
+  .readout.four { border: 0; padding: 0; }
+  .rate { position: relative; overflow: hidden; transition: transform .15s ease; }
+  .rate:hover { transform: translateY(-2px); }
+  .rate::after { content: ""; position: absolute; left: 0; bottom: 0; height: 4px; width: var(--bar, 0%); background: linear-gradient(90deg, var(--accent), var(--label)); transition: width .4s ease; }
+  .seg button, .add, .theme-btn, .sign { transition: background-color .18s ease, color .18s ease, transform .12s ease, box-shadow .18s ease; }
+  .seg button:active, .add:active, .theme-btn:active, .sign:active { transform: scale(.96); }
+  .add:not(:disabled):hover, .theme-btn:hover { background: var(--accent); color: var(--accent-ink); }
+  .seg button[aria-pressed="true"] { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .25); }
+  .pill.on::before { animation: pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 var(--accent); } 50% { box-shadow: 0 0 0 5px transparent; } }
+  .numin:focus, .cell-in:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+  #rows tr, #startRow tr { transition: background-color .15s ease; }
+  #rows tr:hover { background: var(--accent-bg); }
+  @media (print) { h1 { background: none; color: #000; } .panel { box-shadow: none; animation: none; } }
+  /* more dynamic, round 2 */
+  body { background: radial-gradient(1200px 500px at 85% -10%, var(--accent-bg), transparent 70%), var(--paper); background-attachment: fixed; }
+  header { padding: 14px 16px; border: 1px solid var(--rule); border-bottom: 3px solid var(--accent); border-radius: 8px; background: linear-gradient(110deg, var(--surface), var(--accent-bg)); animation: rise .45s ease both; }
+  .hdr-main { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .hdr-glyph { width: 120px; height: 40px; }
+  .hg-ground { stroke: var(--terrain-line); stroke-width: 2; }
+  .hg-path { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.4s .3s ease forwards; }
+  .hg-dot { fill: var(--label); animation: fade .4s .2s both, glide 3.2s 1.8s ease-in-out infinite; }
+  @keyframes glide { 0% { transform: translate(0, 0); opacity: 1; } 85% { transform: translate(-102px, 28px); opacity: 1; } 100% { transform: translate(-102px, 28px); opacity: 0; } }
+  .angtile { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+  .angtile dt { grid-column: 1 / -1; }
+  .angtile dd { white-space: nowrap; overflow-wrap: normal; }
+  .gauge { width: 48px; height: 30px; }
+  .g-ground { stroke: var(--terrain-line); stroke-width: 2; }
+  .g-arm { stroke: var(--label); stroke-width: 3; stroke-linecap: round; }
+  .g-dot { fill: var(--label); }
+  #gaugeArm { transition: transform .6s cubic-bezier(.3, 1.4, .5, 1); }
+  #cwPanel { transition: border-color .4s ease, background-color .4s ease, box-shadow .4s ease; }
+  #cwPanel.cold-on { border-top-color: #4A90D9; box-shadow: 0 6px 22px rgba(74, 144, 217, .28); background-image: linear-gradient(180deg, rgba(74, 144, 217, .14), transparent 140px); }
+  #cwPanel.cold-on h2::before { background: #4A90D9; }
+  #cwPanel.cold-on h2::after { content: "\2744\FE0E"; color: #4A90D9; font-size: .9em; display: inline-block; animation: spin 7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #rows tr { animation: rise .4s ease both; }
+  #rows tr:nth-child(2) { animation-delay: .06s; } #rows tr:nth-child(3) { animation-delay: .12s; } #rows tr:nth-child(4) { animation-delay: .18s; } #rows tr:nth-child(n+5) { animation-delay: .24s; }
+  @media (print) { header { background: none; animation: none; } .hdr-glyph { display: none; } }
   @media print {
     :root, :root:not([data-theme="light"]), :root[data-theme="dark"], :root[data-theme="light"] { color-scheme: light; --paper:#fff; --surface:#fff; --field:#fff; --ink:#000; --muted:#444; --rule:#999; --line:#000; --accent:#000; --accent-bg:#e6e6e6; --crit:#000; --warn:#000; --label:#333; --terrain:#ddd; --terrain-line:#777; --block:#999; }
     html { filter: grayscale(1); }
@@ -328,7 +399,8 @@
 
 <div class="wrap">
   <header>
-    <h1>SCDA Calc</h1>
+    <div class="hdr-main"><h1>SCDA Calculator</h1>
+      <svg class="hdr-glyph" viewBox="0 0 120 40" aria-hidden="true"><line class="hg-ground" x1="4" y1="34" x2="116" y2="34"/><line class="hg-path" x1="112" y1="4" x2="10" y2="32" pathLength="1"/><circle class="hg-dot" cx="112" cy="4" r="3.5"/></svg></div>
     <button type="button" class="theme-btn" id="themeBtn" aria-label="Switch between dark and light theme">Light</button>
     <div style="flex-basis:100%"><span class="pill" id="offlineStatus">Checking offline storage…</span></div>
   </header>
@@ -364,11 +436,53 @@
       </div>
     </section>
 
+    <section class="panel" id="cwPanel" aria-labelledby="h-cw">
+      <div class="panel-head"><h2 id="h-cw">Cold weather correction</h2></div>
+      <div class="fields">
+        <div class="field">
+          <label class="lbl" for="aeroElev">Altimeter Station Elevation</label>
+          <div class="inwrap"><input class="numin" id="aeroElev" inputmode="decimal" autocomplete="off" placeholder="Same as threshold"><span class="unit">ft</span></div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="temp">Aerodrome temperature</label>
+          <div class="inwrap">
+            <button type="button" class="sign" id="signBtn" aria-label="Change the sign of the temperature">±</button>
+            <input class="numin" id="temp" inputmode="decimal" autocomplete="off" placeholder="e.g. -20">
+            <span class="unit" data-unit="temp"></span>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl" id="l-tU">Temperature units</span>
+          <div class="seg" role="group" aria-labelledby="l-tU" data-seg="tU"><button type="button" data-v="C">°C</button><button type="button" data-v="F">°F</button></div>
+        </div>
+        <div class="field">
+          <span class="lbl" id="l-method">Method</span>
+          <div class="seg" role="group" aria-labelledby="l-method" data-seg="method"><button type="button" data-v="capgen">CAP GEN</button><button type="button" data-v="accurate">TC Accurate</button><button type="button" data-v="simplified">TC Simplified</button></div>
+        </div>
+        <div class="field" id="thrField">
+          <span class="lbl" id="l-thr">Apply TC correction when</span>
+          <div class="seg" role="group" aria-labelledby="l-thr" data-seg="thr"><button type="button" data-v="isa">Below ISA</button><button type="button" data-v="zero">Below 0 °C (+10 °C at 1 000 ft+)</button></div>
+        </div>
+        <div class="field">
+          <span class="lbl" id="l-use">Calculate the descent on</span>
+          <div class="seg" role="group" aria-labelledby="l-use" data-seg="use"><button type="button" data-v="corr">Corrected altitudes</button><button type="button" data-v="pub">Published altitudes</button></div>
+        </div>
+      </div>
+      <dl class="readout" aria-live="polite">
+        <div><dt>ISA here</dt><dd id="r-isa">—</dd></div>
+        <div><dt>Deviation</dt><dd id="r-dev">—</dd></div>
+        <div><dt>MDA corrected</dt><dd id="r-cmda">—</dd></div>
+        <div><dt>TOD corrected</dt><dd id="r-ctod">—</dd></div>
+      </dl>
+      <div class="status"><span class="pill" id="pill">Enter temperature</span></div>
+    </section>
+
     <section class="panel" aria-labelledby="h-prof">
       <div class="panel-head"><h2 id="h-prof">SCDA Profile</h2><span class="tag" id="apprTag" hidden></span></div>
 
       <dl class="readout four">
-        <div><dt>Descent angle</dt><dd id="r-ang">—</dd></div>
+        <div class="angtile"><dt>Descent angle</dt><dd id="r-ang">—</dd>
+          <svg class="gauge" viewBox="0 0 64 40" aria-hidden="true"><line class="g-ground" x1="2" y1="36" x2="62" y2="36"/><g id="gaugeArm" style="transform-origin: 4px 36px; transform: rotate(0deg)"><line class="g-arm" x1="4" y1="36" x2="60" y2="36"/><circle class="g-dot" cx="60" cy="36" r="3"/></g></svg></div>
         <div><dt>MDA crossing</dt><dd id="r-mda">—</dd></div>
         <div><dt>Descent ratio</dt><dd id="r-ratio">—</dd></div>
         <div><dt>Gradient</dt><dd id="r-grad">—</dd></div>
@@ -383,8 +497,9 @@
           <thead>
             <tr>
               <th>Fix</th>
-              <th class="num">Altitude ft</th>
-              <th class="num">From Prev Fix</th>
+              <th class="num">Published ft</th>
+              <th class="num">Cold Corrected</th>
+              <th class="num">Distance from last fix</th>
               <th class="num">Req: ft/NM</th>
               <th class="num">Cross Over Hgt</th>
               <th></th>
@@ -392,8 +507,9 @@
           </thead>
           <tbody id="startRow"><tr>
             <td class="name-cell" data-label="Fix"><span class="start-nm">TDZ</span></td>
-            <td class="num" data-label="Altitude ft"><span class="path" id="startAlt">—</span></td>
-            <td class="num" data-label="From Prev Fix"><span class="sub">0.0</span></td>
+            <td class="num" data-label="Published ft"><span class="path" id="startAlt">—</span></td>
+            <td class="num" data-label="Cold Corrected"><span class="sub">—</span></td>
+            <td class="num" data-label="Distance from last fix"><span class="sub">0.0</span></td>
             <td class="num" data-label="Req: ft/NM"><span class="sub">—</span></td>
             <td class="num" data-label="Cross Over Hgt"><span class="sub">—</span></td>
             <td class="del-cell"><span class="sub start-note">Elev. + 50 ft</span></td>
@@ -411,6 +527,13 @@
 
       <details class="notes-box"><summary>Notes</summary>
       <ul class="notes">
+        <li>Add the correction to the published minimum IFR altitude. Do not add it to an altitude assigned by ATC.</li>
+        <li>Published altitudes are entered as MSL. The correction is worked out on the height above the altimeter setting source, which is the aerodrome unless you set another elevation.</li>
+        <li>CAP GEN: the correction is interpolated between the chart's figures, in height and in temperature. The corrected altitude rounds up to the next 10 ft for an MDA/DA and to the next 100 ft for any other altitude. Above 5 000 ft the chart's 5 000 ft figure is used, plus the extra height at the rate between its 1 500 and 2 000 ft columns. The chart is in feet, so metres are converted.</li>
+        <li>TC Accurate (AC 500-020 §4.8) and TC Simplified (§4.7) allow for the aerodrome elevation and the chart does not, so they give smaller corrections at high aerodromes. TC Accurate is valid to 36 000 ft. TC Simplified is within 5% of it for aerodromes up to 10 000 ft and heights up to 5 000 ft above them.</li>
+      
+        <li>The published minimum IFR altitudes (MSA/TAA, initial, intermediate, final and missed approach segments, including the MDA/DA) must be adjusted when the surface temperature is much lower than the standard atmosphere predicts. As a general rule this is 0 °C or, when MDAs/DAs are 1 000 ft HAA or higher, +10 °C. CAP GEN follows this directly (the +10 °C row starts at 1 000 ft). With TC Accurate or TC Simplified, the "Below 0 °C" choice applies it per altitude: below 0 °C always, and below +10 °C from 1 000 ft above the station.</li>
+        <li>Cold weather correction in this tool: enter the temperature and each published fix altitude gets a Cold Corrected altitude. Choose whether the angle, gradient, rates and Cross Over Hgt are calculated on the corrected or the published altitudes. The 50 ft threshold crossing point stays at the threshold elevation. The elevation entered defaults to the threshold elevation.</li>
         <li>Start at the runway and work outward. List each fix with the altitude to be at or above and the distance from the previous one. The first fix is measured from the runway threshold, where the path is 50 ft above the threshold elevation (AC 700-028).</li>
         <li>The angle is constant from 50 ft over the threshold outward. Each fix is a segment: "Req:" is its altitude minus the altitude of the fix before it (50 ft over the threshold for the first fix), divided by the distance between them. The steepest segment sets the angle for the whole approach, from the threshold out to the top of descent. Because that gradient is at least as steep as every other segment, the path is at or above every fix altitude.</li>
         <li>Cross Over Hgt is the altitude on the line at each fix, and it is also shown in red on the diagram. The figure shown includes a 100 ft buffer, so the pilot aims to cross each fix no lower than 100 ft above its altitude. The buffer is not part of the calculation: the angle, gradient, rates, MDA crossing and top of descent use the plain fix altitudes. The top of descent altitude is optional. If you enter it, the tool shows how far out it is, and a fix farther out than that shows the top of descent altitude.</li>
@@ -428,7 +551,8 @@
     </section>
   </div>
 
-  <p class="foot">Planning aid built from Transport Canada AC 700-028 Issue 01, Vertical Path Control on Non-Precision Approaches. For operations, use the approach chart and the published descent angle.</p>
+  <p class="foot">Planning aid built from Transport Canada AC 700-028 Issue 01, Vertical Path Control on Non-Precision Approaches. For operations, use the approach chart and the published descent angle. Cold weather correction is built from the CAP GEN altitude correction chart and AC 500-020 Issue 04, which is guidance for FMS designs. For operations, use the approach chart, CAP GEN and TP 14371.</p>
+  <p class="foot"><strong>Disclaimer:</strong> The developer is not liable for errors, incidents or accidents that may arise from the use of this application. The pilot in command remains responsible for verifying all figures against approved sources.</p>
 </div>
 <script>
 const KEY = 'descentProfile.v3';
@@ -436,12 +560,16 @@ const MINUS = '−';
 const TCH = 50;   // threshold crossing height, ft (AC 700-028)
 const BUFFER = 100;   // pilot buffer shown on the path figures, ft (not used in the calculation)
 const CROSS = 0;   // extra height the path must have over each fix altitude, ft (none)
-let state = { appr: '', thrElev: '', mda: '', tod: '', rows: [{ n: '', a: '', d: '' }, { n: '', a: '', d: '' }, { n: '', a: '', d: '' }] };
+let state = { appr: '', thrElev: '', mda: '', tod: '', aeroElev: '', temp: '', tU: 'C', method: 'capgen', thr: 'isa', hss: '', use: 'corr', rows: [{ n: '', a: '', d: '' }, { n: '', a: '', d: '' }, { n: '', a: '', d: '' }] };
 try {
   const s = JSON.parse(localStorage.getItem(KEY));
   if (s && Array.isArray(s.rows) && s.rows.length) state = Object.assign(state, s);
 } catch (e) {}
 const MIN_ROWS = 3;   // at start-up show at least this many fix rows
+if (['capgen','accurate','simplified'].indexOf(state.method) < 0) state.method = 'capgen';
+if (state.use !== 'pub') state.use = 'corr';
+if (state.tU !== 'F') state.tU = 'C';
+if (state.thr !== 'zero') state.thr = 'isa';
 while (state.rows.length < MIN_ROWS) state.rows.push({ n: '', a: '', d: '' });
 function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
@@ -500,6 +628,111 @@ function profile(rows, thrElev, tch, tod, cross) {
 }
 const rateFpm = (grad, gsKt) => grad * gsKt / 60;
 // ---- calc:end
+// ---- cold weather correction (same method as the Cold Weather Altitude Correction tool)
+
+const L0 = 0.0019812; // ISA lapse rate, °C per ft (0.0065 °C/m)
+function simplifiedCorrection(Hft, tC, elevFt, hssFt) {
+  const t0 = tC + L0 * elevFt;
+  return Hft * ((15 - t0) / (273 + t0 - 0.5 * L0 * (Hft + hssFt)));
+}
+function accurateCorrection(Hft, tC, elevFt) {
+  const dt = (tC + L0 * elevFt) - 15;
+  const denom = 273 + 15 - L0 * elevFt;
+  let c = 0;
+  for (let i = 0; i < 100; i++) {
+    const arg = 1 - L0 * (Hft + c) / denom;
+    if (!(arg > 0)) return NaN;
+    const next = (dt / L0) * Math.log(arg);
+    if (Math.abs(next - c) < 0.001) { c = next; break; }
+    c = next;
+  }
+  return c;
+}
+
+// CAP GEN Altitude Correction Chart (feet). Rows are aerodrome temperature in °C,
+// columns are height above the elevation of the altimeter setting source.
+// The +10 °C row has no figures below 1000 ft.
+const CAP_H = [200, 300, 400, 500, 600, 700, 800, 900, 1000, 1500, 2000, 3000, 4000, 5000];
+const CAP_T = [10, 0, -10, -20, -30, -40, -50];
+const CAP = {
+  '10':  [null, null, null, null, null, null, null, null, 20, 30, 40, 60, 80, 100],
+  '0':   [20, 20, 30, 30, 40, 40, 50, 50, 60, 90, 120, 170, 230, 290],
+  '-10': [20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200, 290, 390, 490],
+  '-20': [30, 50, 60, 70, 90, 100, 120, 130, 140, 210, 280, 430, 570, 710],
+  '-30': [40, 60, 80, 100, 120, 130, 150, 170, 190, 280, 380, 570, 760, 950],
+  '-40': [50, 80, 100, 120, 150, 170, 190, 220, 240, 360, 480, 720, 970, 1210],
+  '-50': [60, 90, 120, 150, 180, 210, 240, 270, 300, 450, 600, 890, 1190, 1500]
+};
+function capRow(key, h) {
+  const a = CAP[key];
+  for (let i = 0; i < CAP_H.length; i++) {
+    if (h === CAP_H[i]) return a[i];
+    if (h < CAP_H[i]) {
+      const lo = a[i - 1], hi = a[i];
+      if (lo == null || hi == null) return null;
+      return lo + (hi - lo) * (h - CAP_H[i - 1]) / (CAP_H[i] - CAP_H[i - 1]);
+    }
+  }
+  return null;
+}
+// Chart value at one height (200 to 5000 ft) and temperature (-50 to +10 C): bilinear in height and temperature.
+function capAt(hh, t) {
+  let k = 0;
+  while (k < CAP_T.length - 2 && t < CAP_T[k + 1]) k++;
+  const tu = CAP_T[k], tl = CAP_T[k + 1];
+  const upper = capRow(String(tu), hh), lower = capRow(String(tl), hh);
+  if (upper === null) return t > 0 ? 0 : lower;
+  const w = (tu - t) / (tu - tl);
+  return upper + (lower - upper) * w;
+}
+// Returns { corr, flag }.
+// flag: 'warm' above +10 C, 'cold' below -50 C, 'low' under 200 ft (200 ft column used),
+// 'high' above 5000 ft: the 5000 ft figure (X) plus the extra height at the rate between the 1500 and 2000 ft columns (Y).
+function capgenCorrection(h, t) {
+  if (!(h > 0)) return { corr: 0, flag: '' };
+  if (t > 10) return { corr: 0, flag: 'warm' };
+  if (t < -50) return { corr: NaN, flag: 'cold' };
+  if (h > 5000) {
+    const x = capAt(5000, t);
+    const rate = (capAt(2000, t) - capAt(1500, t)) / 500;
+    return { corr: x + (h - 5000) * rate, flag: 'high' };
+  }
+  const hh = Math.max(h, 200);
+  return { corr: capAt(hh, t), flag: h < 200 ? 'low' : '' };
+}
+// Indicated altitude: an MDA/DA rounds up to the next 10 ft, any other altitude to the next 100 ft.
+function capgenIndicated(pubFt, corr, isMda) {
+  const step = isMda ? 10 : 100;
+  return Math.ceil((pubFt + corr) / step - 1e-9) * step;
+}
+
+const toC = (t, u) => u === 'F' ? (t - 32) * 5 / 9 : t;
+const fromC = (t, u) => u === 'F' ? t * 9 / 5 + 32 : t;
+// Corrected (indicated) altitude for one published altitude in ft. Returns { add, fin, flags } or null when it cannot be worked out.
+function correctAlt(aFt, isMda, c) {
+  const H = aFt - c.hssFt;
+  if (!(H > 0)) return { add: 0, fin: aFt, flags: ['low0'] };
+  let corr, flags = [];
+  if (c.method === 'capgen') {
+    const r = capgenCorrection(H, c.tC);
+    if (r.flag) flags.push(r.flag);
+    corr = r.corr;
+    if (!Number.isFinite(corr)) return { add: NaN, fin: NaN, flags: flags };
+    if (corr === 0) return { add: 0, fin: aFt, flags: flags };
+    const ind = capgenIndicated(aFt, corr, isMda);
+    return { add: ind - aFt, fin: ind, flags: flags };
+  }
+  // "0 °C" rule: below 0 °C, or below +10 °C when the altitude is 1 000 ft or more above the altimeter source
+  const need = c.thr === 'zero' ? (c.tC < 0 || (H >= 1000 && c.tC < 10)) : c.below;
+  if (!need) return { add: 0, fin: aFt, flags: flags };
+  corr = c.method === 'accurate' ? accurateCorrection(H, c.tC, c.elevFt) : simplifiedCorrection(H, c.tC, c.elevFt, c.hssFt);
+  if (!Number.isFinite(corr)) return { add: NaN, fin: NaN, flags: ['unsolved'] };
+  const add = Math.round(corr);
+  if (c.method === 'accurate' && aFt > 36000) flags.push('over36');
+  if (c.method === 'simplified' && (c.elevFt > 10000 || H > 5000)) flags.push('simprange');
+  return { add: add, fin: aFt + add, flags: flags };
+}
+// ---- end cold weather
 
 const rowsEl = $('rows');
 let trs = [];
@@ -511,8 +744,9 @@ function buildRows() {
     const tr = document.createElement('tr');
     tr.innerHTML =
       '<td class="name-cell" data-label="Fix"><input class="cell-in name" data-f="n" autocomplete="off" placeholder="Fix" aria-label="Fix name"></td>' +
-      '<td class="num" data-label="Altitude ft"><input class="cell-in alt" data-f="a" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Altitude at the fix, feet"></td>' +
-      '<td class="num" data-label="From Prev Fix"><input class="cell-in alt" data-f="d" inputmode="decimal" autocomplete="off" placeholder="0.0" aria-label="Distance from the previous fix, nautical miles; the first fix is measured from the runway threshold"></td>' +
+      '<td class="num" data-label="Published ft"><input class="cell-in alt" data-f="a" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Altitude at the fix, feet"></td>' +
+      '<td class="num" data-label="Cold Corrected"><span class="final" data-out="corr">—</span></td>' +
+      '<td class="num" data-label="Distance from last fix"><input class="cell-in alt" data-f="d" inputmode="decimal" autocomplete="off" placeholder="0.0" aria-label="Distance from the previous fix, nautical miles; the first fix is measured from the runway threshold"></td>' +
       '<td class="num" data-label="Req: ft/NM"><span class="sub" data-out="need">—</span></td>' +
       '<td class="num" data-label="Cross Over Hgt"><span class="path" data-out="path">—</span></td>' +
       '<td class="del-cell"><button type="button" class="del"' + (state.rows.length <= 1 ? ' disabled' : '') + '></button></td>';
@@ -538,7 +772,7 @@ function buildRows() {
 function drawDiagram(res, rows, names, thrElev, mda, tod, disp) {
   const el = $('diagram');
   const n = rows.length;
-  const fixes = rows.map((r, i) => ({ d: res.toThr[i], a: r.a, p: res.path[i], name: names[i], disp: disp[i] })).filter(f => Number.isFinite(f.a));
+  const fixes = rows.map((r, i) => ({ d: res.toThr[i], a: r.a, p: res.path[i], name: names[i], disp: disp[i], cold: !!(res.coldFix && res.coldFix[i]) })).filter(f => Number.isFinite(f.a));
   if (!fixes.length) { el.hidden = true; return; }
   const W = 800, H = 360, L = 64, R = 24, T = 36, B = 92;
   const pw = W - L - R, ph = H - T - B;
@@ -571,19 +805,19 @@ function drawDiagram(res, rows, names, thrElev, mda, tod, disp) {
     s += '<line class="mdaline" x1="' + L + '" x2="' + X(md) + '" y1="' + Y(mda) + '" y2="' + Y(mda) + '"/>';
     s += '<line class="drop" x1="' + X(md) + '" x2="' + X(md) + '" y1="' + Y(mda) + '" y2="' + gy + '"/>';
     s += '<circle class="pt" cx="' + X(md) + '" cy="' + Y(mda) + '" r="5" style="stroke:var(--crit)"/>';
-    s += '<text class="t-mda" x="' + (L + 6) + '" y="' + (Y(mda) - 7) + '">MDA ' + f0(mda) + '</text>';
+    s += '<text class="t-mda" x="' + (L + 6) + '" y="' + (Y(mda) - 7) + '">MDA ' + f0(mda) + (res.coldMda ? '<tspan class="snow" dx="3">\u2744\uFE0E</tspan>' : '') + '</text>';
   }
   // path, drawn toward the runway
   const yPathOuter = Number.isFinite(res.todDist) ? tod : res.path[n - 1];
-  s += '<line class="path" x1="' + X(pathOuter) + '" y1="' + Y(yPathOuter) + '" x2="' + (L + 24) + '" y2="' + Y(res.end + res.grad * (24 / pw) * xMax) + '" marker-end="url(#ah)"/>';
+  s += '<line class="path" pathLength="1" x1="' + X(pathOuter) + '" y1="' + Y(yPathOuter) + '" x2="' + (L + 24) + '" y2="' + Y(res.end + res.grad * (24 / pw) * xMax) + '" marker-end="url(#ah)"/>';
   // fixes
   fixes.forEach(f => {
     const x = X(f.d);
     s += '<line class="drop" x1="' + x + '" x2="' + x + '" y1="' + Math.min(Y(f.a), Y(f.p)) + '" y2="' + (T + ph) + '"/>';
     s += '<line class="block" x1="' + (x - 15) + '" x2="' + (x + 15) + '" y1="' + Y(f.a) + '" y2="' + Y(f.a) + '"/>';
-    s += '<text class="t-lab" x="' + x + '" y="' + (Y(f.a) + 24) + '" text-anchor="middle">' + f0(f.a) + '</text>';
+    s += '<text class="t-lab' + (f.cold ? ' cold' : '') + '" x="' + x + '" y="' + (Y(f.a) + 24) + '" text-anchor="middle">' + f0(f.a) + '</text>';
     s += '<circle class="pt" cx="' + x + '" cy="' + Y(Math.min(f.p, yPathOuter)) + '" r="4.5"/>';
-    s += '<text class="t-cross" x="' + (x - 9) + '" y="' + (Y(Math.min(f.p, yPathOuter)) - 10) + '" text-anchor="end">' + f0(f.disp) + '</text>';
+    s += '<text class="t-cross" x="' + (x - 9) + '" y="' + (Y(Math.min(f.p, yPathOuter)) - 10) + '" text-anchor="end">' + f0(f.disp) + (f.cold ? '<tspan class="snow" dx="3">\u2744\uFE0E</tspan>' : '') + '</text>';
     s += '<text class="t-name" x="' + x + '" y="' + (T + ph + 18) + '" text-anchor="middle">' + f.name.replace(/[<>&]/g, '') + '</text>';
   });
   // top of descent
@@ -611,6 +845,7 @@ function drawDiagram(res, rows, names, thrElev, mda, tod, disp) {
   }
   s += '</svg>';
   el.innerHTML = s;
+  el.classList.toggle('anim', !res.wasShown);
   el.hidden = false;
 }
 
@@ -625,13 +860,18 @@ function buildReport() {
   const p2 = v => String(v).padStart(2, '0');
   const stamp = now.getFullYear() + '-' + p2(now.getMonth() + 1) + '-' + p2(now.getDate()) + ' ' + p2(now.getHours()) + ':' + p2(now.getMinutes());
   const L = [];
-  L.push('SCDA CALC');
+  L.push('SCDA CALCULATOR');
   L.push('Approach: ' + ((state.appr || '').trim() || '-'));
   L.push('Date: ' + stamp);
   L.push('');
   L.push('INPUTS');
   L.push('Threshold elevation: ' + (state.thrElev || '-') + ' ft');
   L.push('Crossing height at threshold: ' + TCH + ' ft');
+  L.push('Altimeter station elevation: ' + (state.aeroElev || state.thrElev || '-') + ' ft');
+  L.push('Temperature: ' + (state.temp ? state.temp + ' °' + state.tU : '-'));
+  L.push('Correction method: ' + ({ capgen: 'CAP GEN', accurate: 'TC Accurate (AC 500-020 4.8)', simplified: 'TC Simplified (AC 500-020 4.7)' })[state.method] + (state.method !== 'capgen' ? ', applied below ' + (state.thr === 'isa' ? 'ISA' : '0 °C, or +10 °C at 1 000 ft or more above the station') : ''));
+  L.push('Descent calculated on: ' + (state.use === 'corr' && state.temp ? 'corrected altitudes' : 'published altitudes'));
+  L.push('MDA corrected: ' + txt('r-cmda') + '   TOD corrected: ' + txt('r-ctod'));
   L.push('MDA: ' + (state.mda ? state.mda + ' ft' : '-'));
   L.push('Top of descent altitude: ' + (state.tod ? state.tod + ' ft' : '-'));
   L.push('');
@@ -646,18 +886,19 @@ function buildReport() {
   L.push('TDZ (threshold + ' + TCH + ' ft): ' + (Number.isFinite(thrElev0) ? fmtInt(thrElev0 + TCH) + ' ft' : '-'));
   L.push('');
   L.push('FIXES (working outward from the runway)');
-  L.push(pad('Fix', 16) + padL('Altitude ft', 12) + padL('From Prev Fix', 15) + padL('Req: ft/NM', 12) + padL('Cross Over Hgt', 16));
+  L.push(pad('Fix', 16) + padL('Published ft', 14) + padL('Cold Corrected', 14) + padL('Distance from last fix', 15) + padL('Req: ft/NM', 12) + padL('Cross Over Hgt', 16));
   for (let i = 0; i < n; i++) {
     const r = state.rows[i], t = trs[i];
     if (!r.a.trim() && !r.d.trim()) continue;
     const out = k => (t.querySelector('[data-out="' + k + '"]') || {}).textContent || '-';
-    L.push(pad((r.n.trim() || 'Fix ' + (i + 1)).slice(0, 15), 16) + padL(r.a || '-', 12) + padL(r.d || '-', 15) + padL(out('need'), 12) + padL(out('path'), 16));
+    L.push(pad((r.n.trim() || 'Fix ' + (i + 1)).slice(0, 15), 16) + padL(r.a || '-', 14) + padL(out('corr'), 14) + padL(r.d || '-', 15) + padL(out('need'), 12) + padL(out('path'), 16));
   }
   L.push('');
   L.push('RATE OF DESCENT (ft/min)');
   document.querySelectorAll('#rates .rate').forEach(e => L.push(pad(e.querySelector('.gs').textContent, 8) + e.querySelector('.fpm').textContent));
   L.push('');
-  L.push('Cross Over Hgt includes a ' + BUFFER + ' ft buffer. The angle, gradient, rates, MDA crossing and top of descent use the plain fix altitudes.');
+  L.push('Cross Over Hgt includes a ' + BUFFER + ' ft buffer. The angle, gradient, rates, MDA crossing and top of descent use the plain fix altitudes (corrected altitudes when selected).');
+  L.push('Corrected altitudes are for the published altitudes only. Do not add the correction to an altitude assigned by ATC.');
   L.push('Planning aid based on Transport Canada AC 700-028. For operations use the approach chart.');
   return L.join('\r\n') + '\r\n';
 }
@@ -692,7 +933,7 @@ $('emailBtn').addEventListener('click', () => {
   const msg = $('exportMsg'), box = $('exportText');
   msg.textContent = ''; box.hidden = true;
   const text = buildReport();
-  const subj = 'SCDA Calc: ' + ((state.appr || '').trim() || 'Descent profile');
+  const subj = 'SCDA Calculator: ' + ((state.appr || '').trim() || 'Descent profile');
   const url = 'mailto:?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(text.replace(/\r\n/g, '\n'));
   try {
     const a = document.createElement('a');
@@ -732,17 +973,58 @@ const SPEEDS = [];
 function update() {
   const tag = $('apprTag'); tag.textContent = (state.appr || '').trim(); tag.hidden = !tag.textContent;
   const set = (tr, k, v, cls) => { const e = tr.querySelector('[data-out="' + k + '"]'); if (e) { e.textContent = v; if (cls !== undefined) e.classList.toggle('neg', cls); } };
-  const thrElev = num(state.thrElev), tch = TCH, tod = num(state.tod);
-  const rows = state.rows.map(r => ({ a: num(r.a), d: num(r.d) }));
-  const res = profile(rows, thrElev, tch, tod, CROSS);
+  const thrElev = num(state.thrElev), tch = TCH;
   const warns = new Set();
+  const pubRows = state.rows.map(r => ({ a: num(r.a), d: num(r.d) }));
+  // cold weather correction
+  const aeroIn = num(state.aeroElev), tIn = num(state.temp);
+  const elevFt = Number.isFinite(aeroIn) ? aeroIn : thrElev;
+  const hssFt = elevFt;
+  const cwOk = Number.isFinite(elevFt) && Number.isFinite(tIn);
+  const pill = $('pill'), cwWarn = new Set();
+  let cx = null;
+  ['r-isa', 'r-dev', 'r-cmda', 'r-ctod'].forEach(id => $(id).textContent = '—');
+  $('thrField').hidden = state.method === 'capgen';
+  if (cwOk) {
+    const tC = toC(tIn, state.tU), isaC = 15 - L0 * elevFt;
+    const below = state.thr === 'isa' ? tC < isaC : tC < 10;
+    cx = { method: state.method, thr: state.thr, tC: tC, elevFt: elevFt, hssFt: hssFt, below: below };
+    const dT = n => fmtDec(n, 1).replace(/\.0$/, '');
+    $('r-isa').textContent = dT(fromC(isaC, state.tU)) + ' °' + state.tU;
+    const dv = tC - isaC, dvd = state.tU === 'F' ? dv * 9 / 5 : dv;
+    $('r-dev').textContent = (dvd > 0 ? '+' : '') + dT(dvd) + '°';
+    if (state.method === 'capgen') {
+      if (tC > 10) { pill.className = 'pill off'; pill.textContent = 'No correction · temperature is above +10 °C'; }
+      else if (tC < -50) { pill.className = 'pill off'; pill.textContent = 'Colder than the CAP GEN chart (−50 °C)'; }
+      else { pill.className = 'pill on'; pill.textContent = 'CAP GEN · correction applied'; }
+    } else {
+      const wh = state.thr === 'isa' ? 'ISA' : '0 °C (+10 °C from 1 000 ft above the station)';
+      pill.className = 'pill ' + (below ? 'on' : 'off');
+      pill.textContent = below ? 'Correction applied · temperature is below ' + wh : 'No correction · temperature is not below ' + wh;
+    }
+  } else { pill.className = 'pill'; pill.textContent = Number.isFinite(elevFt) ? 'Enter the aerodrome temperature' : 'Enter the threshold or aerodrome elevation and the temperature'; }
+  const cor = (a, isM) => { if (!cx || !Number.isFinite(a)) return null; const r = correctAlt(a, isM, cx); r.flags.forEach(f => cwWarn.add(f)); return r; };
+  const corRows = pubRows.map(r => cor(r.a, false));
+  const corMda = cor(num(state.mda), true), corTod = cor(num(state.tod), false);
+  if (corMda) $('r-cmda').textContent = Number.isFinite(corMda.fin) ? fmtInt(corMda.fin) + ' ft' : '—';
+  if (corTod) $('r-ctod').textContent = Number.isFinite(corTod.fin) ? fmtInt(corTod.fin) + ' ft' : '—';
+  const useCorr = state.use === 'corr' && cx;
+  const pick = (pub, c) => (useCorr && c && Number.isFinite(c.fin)) ? c.fin : pub;
+  const coldFix = corRows.map(c => !!(useCorr && c && Number.isFinite(c.fin) && c.add !== 0));
+  const rows = pubRows.map((r, i) => ({ a: pick(r.a, corRows[i]), d: r.d }));
+  const tod = pick(num(state.tod), corTod), effMda = pick(num(state.mda), corMda);
+  if (state.use === 'corr' && !cx) warns.add('Enter the aerodrome temperature to use corrected altitudes. Published altitudes are used until then.');
+  const fl = { low0: 'An altitude is at or below the altimeter setting source elevation, so no correction is added to it.', low: 'An altitude is under 200 ft above the source. The 200 ft column of the chart is used.', high: 'An altitude is more than 5 000 ft above the source. The chart\'s 5 000 ft figure is used, plus the extra height at the rate between its 1 500 and 2 000 ft columns.', cold: 'Colder than −50 °C, the coldest temperature on the CAP GEN chart. Use TC Accurate instead.', unsolved: 'TC Accurate cannot be solved for an altitude this high. Check the values.', over36: 'TC Accurate is valid to 36 000 ft.', simprange: 'Outside the range where TC Simplified is within 5% of TC Accurate (aerodrome up to 10 000 ft, height up to 5 000 ft above it). Use TC Accurate.' };
+  cwWarn.forEach(f => { if (fl[f]) warns.add(fl[f]); });
+  const res = profile(rows, thrElev, tch, tod, CROSS);
   const n = state.rows.length;
   $('startAlt').textContent = Number.isFinite(thrElev) ? fmtInt(thrElev + tch) : '—';
 
-  trs.forEach(tr => { ['need', 'path'].forEach(k => set(tr, k, '—', false)); tr.classList.remove('lim'); });
+  trs.forEach(tr => { ['need', 'path', 'corr'].forEach(k => set(tr, k, '—', false)); tr.classList.remove('lim'); });
   ['r-ang', 'r-grad', 'r-ratio', 'r-mda', 'r-tod', 'r-back'].forEach(id => $(id).textContent = '—');
   $('r-backlbl').textContent = 'Back from nearest fix';
   $('rates').innerHTML = '';
+  const wasShown = !$('diagram').hidden;
   $('diagram').hidden = true;
   $('exportBtn').disabled = true; $('emailBtn').disabled = true; $('printBtn').disabled = true;
 
@@ -753,7 +1035,7 @@ function update() {
     $('r-grad').innerHTML = fmtInt(res.grad) + ' <small>ft/NM</small>';
     $('r-ratio').innerHTML = fmtDec(res.grad / 60, 2) + ' <small>× kt = fpm</small>';
     if (Number.isFinite(res.todDist)) $('r-tod').innerHTML = fmtDist(res.todDist) + ' <small>NM Back</small>';
-    const mda = num(state.mda);
+    const mda = effMda;
     if (Number.isFinite(mda)) {
       if (mda > res.end) $('r-mda').innerHTML = fmtDist((mda - res.end) / res.grad) + ' <small>NM Back</small>';
       else warns.add('The MDA is at or below the threshold crossing altitude.');
@@ -769,25 +1051,57 @@ function update() {
     for (let i = 0; i < n; i++) {
       const t = trs[i];
       if (isBlankRow(rows[i])) continue;
+      if (useCorr && corRows[i] && Number.isFinite(corRows[i].fin) && corRows[i].add !== 0) set(t, 'corr', fmtInt(corRows[i].fin));
       if (Number.isFinite(res.need[i])) set(t, 'need', fmtInt(res.need[i]));
       // shown figures carry the pilot buffer (not part of the calculation); fixes beyond the top of descent show the top of descent altitude
       const disp = (Number.isFinite(tod) && res.path[i] === tod) ? tod : res.path[i] + BUFFER;
       set(t, 'path', fmtInt(disp));
+      if (coldFix[i]) t.querySelector('[data-out="path"]').insertAdjacentHTML('beforeend', ' <span class="snow" title="Based on the cold weather correction" aria-label="based on the cold weather correction">\u2744\uFE0E</span>');
       if (Number.isFinite(rows[i].a)) {
         if (Math.round(res.path[i] - rows[i].a) < 0) warns.add((state.rows[i].n || 'Fix ' + (i + 1)) + ': the path is ' + fmtInt(rows[i].a - res.path[i]) + ' ft below the fix altitude. Check the altitude, the distance and the top of descent altitude.');
       }
     }
     $('exportBtn').disabled = false; $('emailBtn').disabled = false; $('printBtn').disabled = false;
-    drawDiagram(res, rows, state.rows.map((q, i) => q.n.trim() || 'Fix ' + (i + 1)), thrElev, num(state.mda), tod, res.path.map(p => (Number.isFinite(tod) && p === tod) ? tod : p + BUFFER));
+    res.wasShown = wasShown;
+    res.coldFix = coldFix;
+    res.coldMda = !!(useCorr && corMda && Number.isFinite(corMda.fin) && corMda.add !== 0);
+    drawDiagram(res, rows, state.rows.map((q, i) => q.n.trim() || 'Fix ' + (i + 1)), thrElev, effMda, tod, res.path.map(p => (Number.isFinite(tod) && p === tod) ? tod : p + BUFFER));
     $('rates').innerHTML = SPEEDS.map(s => '<div class="rate"><span class="gs">' + s + ' kt</span><span class="fpm">' + fmtInt(rateFpm(res.grad, s)) + '</span></div>').join('');
     if (Number.isFinite(tod) && tod <= res.end) warns.add('The top of descent altitude is at or below the threshold crossing altitude.');
   }
 
+  ['r-ang', 'r-grad', 'r-ratio', 'r-mda', 'r-tod', 'r-back', 'r-cmda', 'r-ctod'].forEach(id => {
+    const el = $(id), t = el.textContent;
+    if (el._p !== undefined && el._p !== t && t !== '—') { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+    el._p = t;
+  });
+  const maxFpm = res && res.grad ? rateFpm(res.grad, SPEEDS[SPEEDS.length - 1]) : 0;
+  document.querySelectorAll('#rates .rate').forEach((e, i) => { e.style.setProperty('--bar', maxFpm ? Math.round(100 * rateFpm(res.grad, SPEEDS[i]) / maxFpm) + '%' : '0%'); });
+  $('gaugeArm').style.transform = 'rotate(' + (res && res.angle ? -Math.min(res.angle * 5, 38) : 0) + 'deg)';
+  $('cwPanel').classList.toggle('cold-on', pill.classList.contains('on'));
   const w = $('warn'); w.innerHTML = '';
   warns.forEach(t => { const p = document.createElement('p'); p.textContent = t; w.appendChild(p); });
 }
 
-['appr', 'thrElev', 'mda', 'tod'].forEach(k => {
+function syncSegs() {
+  document.querySelectorAll('[data-seg]').forEach(g => {
+    g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(state[g.dataset.seg] === b.dataset.v)));
+  });
+  document.querySelectorAll('[data-unit="temp"]').forEach(e => e.textContent = '°' + state.tU);
+}
+document.querySelectorAll('[data-seg] button').forEach(b => b.addEventListener('click', () => {
+  const k = b.closest('[data-seg]').dataset.seg, v = b.dataset.v;
+  if (state[k] === v) return;
+  if (k === 'tU') { const t = num(state.temp); if (Number.isFinite(t)) { state.temp = String(Math.round(fromC(toC(t, state.tU), v) * 10) / 10); $('temp').value = state.temp; } }
+  state[k] = v; save(); syncSegs(); update();
+}));
+$('signBtn').addEventListener('click', () => {
+  let v = $('temp').value.trim().replace(MINUS, '-');
+  v = v.startsWith('-') ? v.slice(1) : '-' + v;
+  $('temp').value = v; state.temp = v; save(); update();
+});
+syncSegs();
+['appr', 'thrElev', 'mda', 'tod', 'aeroElev', 'temp'].forEach(k => {
   const el = $(k); el.value = state[k];
   el.addEventListener('input', () => { state[k] = el.value; save(); update(); });
 });
@@ -797,7 +1111,7 @@ buildRows(); update();
 <script>
 (function () {
   var el = document.getElementById('offlineStatus');
-  var CACHE = 'scda-v3', NEED = 6, done = false;
+  var CACHE = 'scda-v5', NEED = 6, done = false;
   function set(cls, txt) { el.className = 'pill ' + cls; el.textContent = txt; }
   function fail(txt) { if (!done) set('off', txt); }
   if (!('serviceWorker' in navigator)) { set('off', 'This view cannot save the app. Open the site in Safari and add it from there.'); return; }

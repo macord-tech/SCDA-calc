@@ -363,6 +363,10 @@
   /* more dynamic, round 2 */
   body { background: radial-gradient(1200px 500px at 85% -10%, var(--accent-bg), transparent 70%), var(--paper); background-attachment: fixed; }
   header { padding: 14px 16px; border: 1px solid var(--rule); border-bottom: 3px solid var(--accent); border-radius: 8px; background: linear-gradient(110deg, var(--surface), var(--accent-bg)); animation: rise .45s ease both; }
+  .hdr-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .clear-btn { border-color: var(--warn); color: var(--warn); }
+  .clear-btn:hover, .clear-btn.armed { background: var(--warn); color: var(--paper); }
+  @media print { .clear-btn { display: none !important; } }
   .hdr-main { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
   .hdr-glyph { width: 120px; height: 40px; }
   .hg-ground { stroke: var(--terrain-line); stroke-width: 2; }
@@ -401,7 +405,10 @@
   <header>
     <div class="hdr-main"><h1>SCDA Calculator</h1>
       <svg class="hdr-glyph" viewBox="0 0 120 40" aria-hidden="true"><line class="hg-ground" x1="4" y1="34" x2="116" y2="34"/><line class="hg-path" x1="112" y1="4" x2="10" y2="32" pathLength="1"/><circle class="hg-dot" cx="112" cy="4" r="3.5"/></svg></div>
-    <button type="button" class="theme-btn" id="themeBtn" aria-label="Switch between dark and light theme">Light</button>
+    <div class="hdr-btns">
+      <button type="button" class="theme-btn clear-btn" id="clearBtn">Clear fields</button>
+      <button type="button" class="theme-btn" id="themeBtn" aria-label="Switch between dark and light theme">Light</button>
+    </div>
     <div style="flex-basis:100%"><span class="pill" id="offlineStatus">Checking offline storage…</span></div>
   </header>
 
@@ -1106,12 +1113,29 @@ syncSegs();
   el.addEventListener('input', () => { state[k] = el.value; save(); update(); });
 });
 $('addRow').addEventListener('click', () => { state.rows.push({ n: '', a: '', d: '' }); save(); buildRows(); update(); });
+// Clear fields: empties every entered value and resets the fix list; the settings (units, method, threshold, altitudes used) stay.
+// Two taps so a stray touch does not wipe the approach.
+(function () {
+  const btn = $('clearBtn');
+  let armT = null;
+  const disarm = () => { clearTimeout(armT); armT = null; btn.classList.remove('armed'); btn.textContent = 'Clear fields'; };
+  btn.addEventListener('click', () => {
+    if (!armT) { btn.classList.add('armed'); btn.textContent = 'Tap again to clear'; armT = setTimeout(disarm, 3000); return; }
+    disarm();
+    ['appr', 'thrElev', 'mda', 'tod', 'aeroElev', 'temp'].forEach(k => { state[k] = ''; $(k).value = ''; });
+    state.rows = [];
+    while (state.rows.length < MIN_ROWS) state.rows.push({ n: '', a: '', d: '' });
+    const et = $('exportText'); et.value = ''; et.hidden = true;
+    $('exportMsg').textContent = '';
+    save(); buildRows(); update();
+  });
+})();
 buildRows(); update();
 </script>
 <script>
 (function () {
   var el = document.getElementById('offlineStatus');
-  var CACHE = 'scda-v6', NEED = 6, done = false;
+  var CACHE = 'scda-v7', NEED = 6, done = false;
   function set(cls, txt) { el.className = 'pill ' + cls; el.textContent = txt; }
   function fail(txt) { if (!done) set('off', txt); }
   if (!('serviceWorker' in navigator)) { set('off', 'This view cannot save the app. Open the site in Safari and add it from there.'); return; }

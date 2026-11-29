@@ -363,6 +363,13 @@
   /* more dynamic, round 2 */
   body { background: radial-gradient(1200px 500px at 85% -10%, var(--accent-bg), transparent 70%), var(--paper); background-attachment: fixed; }
   header { padding: 14px 16px; border: 1px solid var(--rule); border-bottom: 3px solid var(--accent); border-radius: 8px; background: linear-gradient(110deg, var(--surface), var(--accent-bg)); animation: rise .45s ease both; }
+  .saved { padding-bottom: 16px; border-bottom: 1px solid var(--rule); }
+  .saved-sel { width: 100%; font-family: var(--f-body); font-size: 17px; appearance: auto; }
+  .saved-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .saved-btns .add { flex: 1; }
+  .del-appr:not(:disabled) { border-color: var(--warn); color: var(--warn); }
+  .del-appr:not(:disabled):hover, .del-appr.armed { background: var(--warn) !important; color: var(--paper) !important; }
+  @media print { .saved { display: none !important; } }
   .hdr-btns { display: flex; gap: 8px; flex-wrap: wrap; }
   .clear-btn { border-color: var(--warn); color: var(--warn); }
   .clear-btn:hover, .clear-btn.armed { background: var(--warn); color: var(--paper); }
@@ -414,6 +421,15 @@
 
   <div class="grid">
     <section class="panel" aria-label="Approach">
+      <div class="field saved">
+        <label class="lbl" for="savedSel">Saved approaches</label>
+        <select class="numin saved-sel" id="savedSel"></select>
+        <div class="saved-btns">
+          <button type="button" class="add" id="saveApprBtn">Save approach</button>
+          <button type="button" class="add del-appr" id="delApprBtn" disabled>Delete</button>
+        </div>
+        <span class="sub" id="savedMsg" aria-live="polite"></span>
+      </div>
       <div class="fields">
         <div class="field wide">
           <label class="lbl" for="appr">Approach name</label>
@@ -1129,6 +1145,67 @@ $('addRow').addEventListener('click', () => { state.rows.push({ n: '', a: '', d:
     $('exportMsg').textContent = '';
     save(); buildRows(); update();
   });
+})();
+// Saved approaches: stores the approach data (not the temperature) on this device, keyed by approach name.
+// Loading one fills the fields and empties the temperature, ready for the day's figure.
+(function () {
+  const SKEY = 'scdaSaved.v1';
+  const sel = $('savedSel'), saveBtn = $('saveApprBtn'), delBtn = $('delApprBtn'), msg = $('savedMsg');
+  const FIELDS = ['appr', 'thrElev', 'mda', 'tod', 'aeroElev'];
+  let lib = {};
+  try { lib = JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { lib = {}; }
+  const store = () => { try { localStorage.setItem(SKEY, JSON.stringify(lib)); return true; } catch (e) { return false; } };
+  const say = t => { msg.textContent = t; };
+  function fill(pick) {
+    const names = Object.keys(lib).sort((a, b) => a.localeCompare(b));
+    sel.innerHTML = '<option value="">' + (names.length ? 'Choose an approach…' : 'No saved approaches yet') + '</option>' +
+      names.map(n => '<option></option>').join('');
+    names.forEach((n, i) => { sel.options[i + 1].value = n; sel.options[i + 1].textContent = n; });
+    sel.value = pick && lib[pick] ? pick : '';
+    delBtn.disabled = !sel.value;
+  }
+  sel.addEventListener('change', () => {
+    disarm();
+    const a = lib[sel.value];
+    delBtn.disabled = !a;
+    if (!a) { say(''); return; }
+    FIELDS.forEach(k => { state[k] = a[k] || ''; $(k).value = state[k]; });
+    state.rows = (a.rows || []).map(r => ({ n: r.n || '', a: r.a || '', d: r.d || '' }));
+    while (state.rows.length < MIN_ROWS) state.rows.push({ n: '', a: '', d: '' });
+    state.temp = ''; $('temp').value = '';
+    const et = $('exportText'); et.value = ''; et.hidden = true; $('exportMsg').textContent = '';
+    save(); buildRows(); update();
+    say('Loaded. Enter today’s temperature.');
+    $('temp').focus({ preventScroll: false });
+  });
+  saveBtn.addEventListener('click', () => {
+    disarm();
+    const name = (state.appr || '').trim();
+    if (!name) { say('Enter an approach name first.'); $('appr').focus(); return; }
+    const had = !!lib[name];
+    const rec = {};
+    FIELDS.forEach(k => rec[k] = state[k] || '');
+    rec.appr = name;
+    rec.rows = state.rows.filter(r => (r.n || '').trim() || String(r.a).trim() || String(r.d).trim()).map(r => ({ n: r.n, a: r.a, d: r.d }));
+    lib[name] = rec;
+    if (!store()) { say('Could not save on this device.'); return; }
+    fill(name);
+    say(had ? 'Updated “' + name + '”.' : 'Saved “' + name + '”.');
+  });
+  // two taps to delete, like Clear fields
+  let armT = null;
+  function disarm() { clearTimeout(armT); armT = null; delBtn.classList.remove('armed'); delBtn.textContent = 'Delete'; }
+  delBtn.addEventListener('click', () => {
+    const name = sel.value;
+    if (!name || !lib[name]) return;
+    if (!armT) { delBtn.classList.add('armed'); delBtn.textContent = 'Tap again to delete'; armT = setTimeout(disarm, 3000); return; }
+    disarm();
+    delete lib[name]; store(); fill('');
+    say('Deleted “' + name + '”.');
+  });
+  // the clear button resets the dropdown too
+  $('clearBtn').addEventListener('click', () => { if (!$('appr').value) { sel.value = ''; delBtn.disabled = true; say(''); } });
+  fill(lib[(state.appr || '').trim()] ? (state.appr || '').trim() : '');
 })();
 buildRows(); update();
 </script>

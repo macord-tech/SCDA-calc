@@ -370,6 +370,19 @@
   .del-appr:not(:disabled) { border-color: var(--warn); color: var(--warn); }
   .del-appr:not(:disabled):hover, .del-appr.armed { background: var(--warn) !important; color: var(--paper) !important; }
   @media print { .saved { display: none !important; } }
+  .sync { margin-top: 4px; display: grid; gap: 8px; }
+  .sync > summary { gap: 8px; font-size: 15px; }
+  .sync .note { margin: 0; font-size: 14px; color: var(--muted); }
+  .sync .howto { border-top: 0; padding: 0; font-size: 14px; }
+  .sync .howto summary { min-height: 36px; }
+  .sync ol { margin: 0; padding-left: 20px; }
+  .sync #syncTok { width: 100%; font-size: 16px; }
+  .sync > * + * { margin-top: 8px; }
+  .sync #syncMsg, .sync #syncGist { display: block; }
+  .sync #syncGist { font-size: 12px; overflow-wrap: anywhere; }
+  .syncdot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); display: inline-block; flex: none; }
+  .syncdot.ok { background: #2E9E5B; } .syncdot.busy { background: var(--label); } .syncdot.err { background: var(--warn); }
+  @media print { .sync { display: none !important; } }
   .hdr-btns { display: flex; gap: 8px; flex-wrap: wrap; }
   .clear-btn { border-color: var(--warn); color: var(--warn); }
   .clear-btn:hover, .clear-btn.armed { background: var(--warn); color: var(--paper); }
@@ -429,6 +442,26 @@
           <button type="button" class="add del-appr" id="delApprBtn" disabled>Delete</button>
         </div>
         <span class="sub" id="savedMsg" aria-live="polite"></span>
+        <details class="sync">
+          <summary><span class="syncdot" id="syncDot"></span><span id="syncTxt">Not syncing</span></summary>
+          <p class="note">Saved approaches are kept on this device and copied to a <b>secret GitHub Gist</b> in your account, so your iPad, phone and desktop share one list and it survives clearing Safari. Works offline and catches up when you are back online. If Instructor Hub is already syncing on this device, its token is used automatically.</p>
+          <details class="howto"><summary>How to get a token</summary>
+            <ol>
+              <li>On github.com: <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</b>.</li>
+              <li>Under <b>Account permissions</b> set <b>Gists</b> to <b>Read and write</b>. No repository access is needed. (Your Instructor Hub token already has this.)</li>
+              <li>Copy the token and paste it below.</li>
+            </ol>
+          </details>
+          <label class="lbl" for="syncTok">GitHub token</label>
+          <input class="numin" id="syncTok" type="password" autocomplete="off" placeholder="github_pat_…">
+          <div class="saved-btns">
+            <button type="button" class="add" id="syncSaveBtn">Save token &amp; sync</button>
+            <button type="button" class="add" id="syncNowBtn" hidden>Sync now</button>
+            <button type="button" class="add del-appr" id="syncStopBtn" hidden>Stop syncing here</button>
+          </div>
+          <span class="sub" id="syncMsg" aria-live="polite"></span>
+          <span class="sub" id="syncGist"></span>
+        </details>
       </div>
       <div class="fields">
         <div class="field wide">
@@ -1146,27 +1179,41 @@ $('addRow').addEventListener('click', () => { state.rows.push({ n: '', a: '', d:
     save(); buildRows(); update();
   });
 })();
-// Saved approaches: stores the approach data (not the temperature) on this device, keyed by approach name.
+// Saved approaches: stores the approach data (not the temperature) keyed by approach name.
 // Loading one fills the fields and empties the temperature, ready for the day's figure.
+// Kept on this device and, with a GitHub token, copied to a secret Gist so every device has the same list
+// (same method as Instructor Hub; on the same site it reuses Instructor Hub's token automatically).
 (function () {
-  const SKEY = 'scdaSaved.v1';
+  const SKEY = 'scdaSaved.v2', OLDKEY = 'scdaSaved.v1', SYNCKEY = 'scdaSync';
+  const GIST_FILE = 'scda-approaches.json', GIST_DESC = 'SCDA Calculator saved approaches (private)';
   const sel = $('savedSel'), saveBtn = $('saveApprBtn'), delBtn = $('delApprBtn'), msg = $('savedMsg');
   const FIELDS = ['appr', 'thrElev', 'mda', 'tod', 'aeroElev'];
-  let lib = {};
-  try { lib = JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { lib = {}; }
-  const store = () => { try { localStorage.setItem(SKEY, JSON.stringify(lib)); return true; } catch (e) { return false; } };
+  let L = { items: {}, deleted: {} };
+  try {
+    const v2 = JSON.parse(localStorage.getItem(SKEY));
+    if (v2 && v2.items) L = { items: v2.items, deleted: v2.deleted || {} };
+    else {
+      const v1 = JSON.parse(localStorage.getItem(OLDKEY));
+      if (v1) Object.keys(v1).forEach(n => { L.items[n] = Object.assign({}, v1[n], { u: Date.now() }); });
+    }
+  } catch (e) {}
+  let SY = { token: '', gistId: '', lastSync: 0 };
+  try { Object.assign(SY, JSON.parse(localStorage.getItem(SYNCKEY) || '{}')); } catch (e) {}
+  if (!SY.token && !SY.off) { try { const ih = JSON.parse(localStorage.getItem('ihSettings') || '{}'); if (ih.token) SY.token = ih.token; } catch (e) {} }
+  const saveSY = () => { try { localStorage.setItem(SYNCKEY, JSON.stringify(SY)); } catch (e) {} };
+  const store = () => { try { localStorage.setItem(SKEY, JSON.stringify(L)); return true; } catch (e) { return false; } };
   const say = t => { msg.textContent = t; };
+
   function fill(pick) {
-    const names = Object.keys(lib).sort((a, b) => a.localeCompare(b));
-    sel.innerHTML = '<option value="">' + (names.length ? 'Choose an approach…' : 'No saved approaches yet') + '</option>' +
-      names.map(n => '<option></option>').join('');
+    const names = Object.keys(L.items).sort((a, b) => a.localeCompare(b));
+    sel.innerHTML = '<option value="">' + (names.length ? 'Choose an approach…' : 'No saved approaches yet') + '</option>' + names.map(() => '<option></option>').join('');
     names.forEach((n, i) => { sel.options[i + 1].value = n; sel.options[i + 1].textContent = n; });
-    sel.value = pick && lib[pick] ? pick : '';
+    sel.value = pick && L.items[pick] ? pick : '';
     delBtn.disabled = !sel.value;
   }
   sel.addEventListener('change', () => {
     disarm();
-    const a = lib[sel.value];
+    const a = L.items[sel.value];
     delBtn.disabled = !a;
     if (!a) { say(''); return; }
     FIELDS.forEach(k => { state[k] = a[k] || ''; $(k).value = state[k]; });
@@ -1176,36 +1223,126 @@ $('addRow').addEventListener('click', () => { state.rows.push({ n: '', a: '', d:
     const et = $('exportText'); et.value = ''; et.hidden = true; $('exportMsg').textContent = '';
     save(); buildRows(); update();
     say('Loaded. Enter today’s temperature.');
-    $('temp').focus({ preventScroll: false });
+    $('temp').focus();
   });
   saveBtn.addEventListener('click', () => {
     disarm();
     const name = (state.appr || '').trim();
     if (!name) { say('Enter an approach name first.'); $('appr').focus(); return; }
-    const had = !!lib[name];
-    const rec = {};
+    const had = !!L.items[name];
+    const rec = { u: Date.now() };
     FIELDS.forEach(k => rec[k] = state[k] || '');
     rec.appr = name;
     rec.rows = state.rows.filter(r => (r.n || '').trim() || String(r.a).trim() || String(r.d).trim()).map(r => ({ n: r.n, a: r.a, d: r.d }));
-    lib[name] = rec;
+    L.items[name] = rec; delete L.deleted[name];
     if (!store()) { say('Could not save on this device.'); return; }
     fill(name);
     say(had ? 'Updated “' + name + '”.' : 'Saved “' + name + '”.');
+    queueSync();
   });
-  // two taps to delete, like Clear fields
   let armT = null;
   function disarm() { clearTimeout(armT); armT = null; delBtn.classList.remove('armed'); delBtn.textContent = 'Delete'; }
   delBtn.addEventListener('click', () => {
     const name = sel.value;
-    if (!name || !lib[name]) return;
+    if (!name || !L.items[name]) return;
     if (!armT) { delBtn.classList.add('armed'); delBtn.textContent = 'Tap again to delete'; armT = setTimeout(disarm, 3000); return; }
     disarm();
-    delete lib[name]; store(); fill('');
+    delete L.items[name]; L.deleted[name] = Date.now(); store(); fill('');
     say('Deleted “' + name + '”.');
+    queueSync();
   });
-  // the clear button resets the dropdown too
   $('clearBtn').addEventListener('click', () => { if (!$('appr').value) { sel.value = ''; delBtn.disabled = true; say(''); } });
-  fill(lib[(state.appr || '').trim()] ? (state.appr || '').trim() : '');
+
+  // ---- sync: newest save wins per approach; a delete wins over older saves
+  function merge(a, b) {
+    const out = { items: {}, deleted: Object.assign({}, a.deleted || {}) };
+    Object.entries(b.deleted || {}).forEach(([k, t]) => { out.deleted[k] = Math.max(out.deleted[k] || 0, t); });
+    new Set(Object.keys(a.items || {}).concat(Object.keys(b.items || {}))).forEach(k => {
+      const x = (a.items || {})[k], y = (b.items || {})[k];
+      const r = !x ? y : !y ? x : ((y.u || 0) > (x.u || 0) ? y : x);
+      if (out.deleted[k] && out.deleted[k] >= (r.u || 0)) return;
+      out.items[k] = r; delete out.deleted[k];
+    });
+    const cut = Date.now() - 120 * 864e5;
+    Object.keys(out.deleted).forEach(k => { if (out.deleted[k] < cut) delete out.deleted[k]; });
+    return out;
+  }
+  const dot = $('syncDot'), stxt = $('syncTxt'), tok = $('syncTok'), smsg = $('syncMsg');
+  const ui = (cls, t) => { dot.className = 'syncdot ' + (cls || ''); stxt.textContent = t; };
+  const hm = t => new Date(t).toTimeString().slice(0, 5);
+  async function gh(method, path, body) {
+    const r = await fetch('https://api.github.com' + path, { method, cache: 'no-store', headers: { Authorization: 'Bearer ' + SY.token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    if (!r.ok) { const t = await r.text().catch(() => ''); throw new Error(r.status + ' ' + (r.status === 401 ? 'token not accepted' : r.status === 404 ? 'gist not found' : r.status === 403 ? 'token lacks Gists permission' : t.slice(0, 100))); }
+    return r.json();
+  }
+  async function findGist() {
+    for (let p = 1; p <= 5; p++) {
+      const list = await gh('GET', '/gists?per_page=100&page=' + p);
+      const g = list.find(x => x.files && x.files[GIST_FILE]);
+      if (g) return g.id;
+      if (list.length < 100) break;
+    }
+    return '';
+  }
+  let syncing = false, again = false, timer = 0;
+  function queueSync() { if (!SY.token) return; clearTimeout(timer); timer = setTimeout(sync, 1500); }
+  async function sync(manual) {
+    if (!SY.token) { ui('', 'Not syncing'); return; }
+    if (!navigator.onLine) { ui('err', 'Offline · saved on this device'); return; }
+    if (syncing) { again = true; return; }
+    syncing = true; ui('busy', 'Syncing…');
+    try {
+      if (!SY.gistId) { SY.gistId = await findGist(); saveSY(); }
+      let remote = null;
+      if (SY.gistId) {
+        const g = await gh('GET', '/gists/' + SY.gistId);
+        const f = g.files && g.files[GIST_FILE];
+        if (f) remote = JSON.parse(f.truncated ? await (await fetch(f.raw_url, { cache: 'no-store' })).text() : f.content);
+      }
+      const before = JSON.stringify(L);
+      if (remote) L = merge(L, remote);
+      const content = JSON.stringify(L);
+      if (!SY.gistId) {
+        const g = await gh('POST', '/gists', { description: GIST_DESC, public: false, files: { [GIST_FILE]: { content } } });
+        SY.gistId = g.id;
+      } else if (!remote || content !== JSON.stringify(remote)) {
+        await gh('PATCH', '/gists/' + SY.gistId, { files: { [GIST_FILE]: { content } } });
+      }
+      store();
+      SY.lastSync = Date.now(); saveSY();
+      ui('ok', 'Synced ' + hm(SY.lastSync));
+      if (content !== before) fill(sel.value);
+      if (manual) { const n = Object.keys(L.items).length; smsg.textContent = 'Synced. ' + n + (n === 1 ? ' approach.' : ' approaches.'); }
+    } catch (e) {
+      ui('err', 'Sync failed');
+      smsg.textContent = 'Sync failed: ' + e.message;
+    } finally {
+      syncing = false;
+      if (again) { again = false; queueSync(); }
+      renderSync();
+    }
+  }
+  function renderSync() {
+    tok.value = SY.token;
+    $('syncNowBtn').hidden = $('syncStopBtn').hidden = !SY.token;
+    $('syncGist').textContent = SY.gistId ? 'Data gist: ' + SY.gistId : (SY.token ? 'The data gist is created on the first sync.' : '');
+    if (!SY.token) ui('', 'Not syncing');
+  }
+  $('syncSaveBtn').addEventListener('click', () => { SY.token = tok.value.trim(); SY.gistId = ''; SY.off = !SY.token; saveSY(); smsg.textContent = ''; renderSync(); if (SY.token) sync(true); });
+  $('syncNowBtn').addEventListener('click', () => sync(true));
+  let stopT = null;
+  $('syncStopBtn').addEventListener('click', e => {
+    const b = e.currentTarget;
+    if (!stopT) { b.textContent = 'Tap again to stop'; b.classList.add('armed'); stopT = setTimeout(() => { stopT = null; b.textContent = 'Stop syncing here'; b.classList.remove('armed'); }, 3000); return; }
+    clearTimeout(stopT); stopT = null; b.textContent = 'Stop syncing here'; b.classList.remove('armed');
+    SY = { token: '', gistId: '', lastSync: 0, off: true }; saveSY(); smsg.textContent = 'Not syncing on this device. Your approaches stay here.'; renderSync();
+  });
+  window.addEventListener('online', queueSync);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
+  store();
+  fill(L.items[(state.appr || '').trim()] ? (state.appr || '').trim() : '');
+  renderSync();
+  if (SY.token) { if (SY.lastSync) ui('ok', 'Synced ' + hm(SY.lastSync)); sync(); }
 })();
 buildRows(); update();
 </script>
